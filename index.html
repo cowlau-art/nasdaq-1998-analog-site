@@ -5,7 +5,6 @@
 <meta property="og:title" content="Nasdaq 1998 Analog">
 <meta property="og:description" content="Is 2026 the new 1998? An interactive analog dashboard.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpolyline points=%221,14 5,9 8,11 15,2%22 fill=%22none%22 stroke=%22%2316a34a%22 stroke-width=%222%22/%3E%3C/svg%3E">
-
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -68,7 +67,7 @@ figcaption b{font-size:19px;font-weight:600}figcaption span{color:var(--mute);fo
 .eoq{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:0;margin-top:6px;border-top:1px solid var(--rule)}
 .eoq div{padding:6px 6px 2px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.eoq span{display:block;font-size:12px;color:var(--mute)}.eoq b{font-weight:600;font-size:14px}
 @media(max-width:600px){table{font-size:13px}}
-</style></head><body>
+.fig svg{cursor:crosshair}.fig svg.panning{cursor:grabbing}</style></head><body>
 <div class="band">
 <h1>The 1998 analog says Nasdaq ~84,000 by late April 2028. Treat that as a fit, not a forecast.</h1>
 <p class="lede">Rebuilt from weekly Nasdaq Composite closes. The 2022–2026 bull market lines up with 1994–1998 (correlation 0.97 on log price levels, though that comes from the shared uptrend; week-to-week moves don't line up), and the Oct–Nov 2026 selloff sits where the autumn 1998 LTCM low did. This version moves the analog forward so the 8 Oct 1998 low lines up with the 25 Nov 2026 close, then replays 1998's full low-to-top run from there.</p>
@@ -77,7 +76,7 @@ figcaption b{font-size:19px;font-weight:600}figcaption span{color:var(--mute);fo
 <div class="kpi"><b>~83,900</b><span>Nasdaq Composite at the analog top (3.56× the 25 Nov close)</span></div>
 <div class="kpi"><b>23,586</b><span>Nasdaq close, 25 Nov 2026</span></div>
 </div>
-<div class="zoom" role="group" aria-label="Zoom all charts"><b>Zoom</b><div id="zbtn"></div><span class="note"><span id="zrange"></span> · hover for date and price; drag across any chart to zoom in, double-click to reset. Applies to every chart.</span></div>
+<div class="zoom" role="group" aria-label="Zoom all charts"><b>Zoom</b><div id="zbtn"></div><span class="note"><span id="zrange"></span> · hover for date and price; scroll on a chart to zoom in or out, drag to pan, Shift-drag to zoom into a range, double-click to reset. Applies to every chart.</span></div>
 <div class="xs"><div class="fig"><svg id="ch" role="img" aria-label="Nasdaq 2022-2026 overlaid on 1994-2001, with projected path to 2028"></svg></div></div>
 <div class="eoq" id="q-main" aria-label="End-of-quarter values on the replay path"></div>
 <div class="key"><span><i style="border-color:var(--pru)"></i>Nasdaq 2022-10 → 2026-11</span><span><i style="border-color:var(--car);border-top-style:dashed"></i>Nasdaq 1994-10 → 2001-10, shifted 28 years and rescaled</span><span><i style="border-color:var(--car);border-top-style:dotted"></i>1998-low path replayed from the 2026 low</span><span><i style="border-color:var(--o18)"></i>2018–21 path: Aug 2018 → Dec 2021, with the 24 Dec 2018 low placed on 25 Nov 2026</span></div>
@@ -229,11 +228,18 @@ const attach=(sv,geo)=>{const fig=sv.parentElement;const mk=c=>{const d=document
   tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;
   let lx=sx+14;if(lx+tw>g.W-g.R)lx=sx-14-tw;let ty=Math.min(Math.max(py-th/2,g.T),g.H-g.B-th);tip.style.left=Math.max(lx,0)+'px';tip.style.top=ty+'px'};
  const px=e=>{const r=sv.getBoundingClientRect();return Math.min(Math.max(e.clientX-r.left,geo().L),r.width-geo().R)};
- sv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){show(e);return}if(e.button!==0)return;st=px(e);sel.style.left=st+'px';sel.style.width='0px';sel.style.display='block';sv.setPointerCapture(e.pointerId);e.preventDefault()});
- sv.addEventListener('pointermove',e=>{if(st==null){if(e.pointerType==='mouse')show(e);return}const c=px(e);sel.style.left=Math.min(st,c)+'px';sel.style.width=Math.abs(c-st)+'px';hide()});
- sv.addEventListener('pointerleave',()=>{if(st==null)hide()});
- const end=e=>{if(st==null)return;const c=px(e),a=Math.min(st,c),b=Math.max(st,c);st=null;sel.style.display='none';if(b-a<8){show(e);return}const g=geo(),inv=p=>x0+(p-g.L)/(sv.clientWidth-g.L-g.R)*(x1-x0);hide();setRange(inv(a),inv(b))};
- sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',()=>{st=null;sel.style.display='none';hide()});
+ const inv=p=>{const g=geo();return x0+(p-g.L)/(sv.clientWidth-g.L-g.R)*(x1-x0)};
+ let pan=null;
+ sv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){show(e);return}if(e.button!==0)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
+  if(e.shiftKey){st=px(e);sel.style.left=st+'px';sel.style.width='0px';sel.style.display='block';return}
+  pan={x:e.clientX,a:x0,b:x1,moved:false}});
+ sv.addEventListener('pointermove',e=>{
+  if(pan){const dx=e.clientX-pan.x;if(!pan.moved&&Math.abs(dx)<4)return;if(!pan.moved){pan.moved=true;sv.classList.add('panning');hide()}const g=geo(),w=sv.clientWidth-g.L-g.R,dt=-dx/w*(pan.b-pan.a);sched(pan.a+dt,pan.b+dt);return}
+  if(st==null){if(e.pointerType==='mouse')show(e);return}const c=px(e);sel.style.left=Math.min(st,c)+'px';sel.style.width=Math.abs(c-st)+'px';hide()});
+ sv.addEventListener('pointerleave',()=>{if(st==null&&!pan)hide()});
+ sv.addEventListener('wheel',e=>{const dy=e.deltaMode?e.deltaY*33:e.deltaY;if(!dy)return;e.preventDefault();hide();zoomAt(inv(px(e)),Math.exp(Math.max(-200,Math.min(200,dy))*0.002))},{passive:false});
+ const end=e=>{if(pan){const m=pan.moved;pan=null;sv.classList.remove('panning');if(!m)show(e);return}if(st==null)return;const c=px(e),a=Math.min(st,c),b=Math.max(st,c);st=null;sel.style.display='none';if(b-a<8){show(e);return}const g=geo(),inv=p=>x0+(p-g.L)/(sv.clientWidth-g.L-g.R)*(x1-x0);hide();setRange(inv(a),inv(b))};
+ sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',()=>{st=null;pan=null;sv.classList.remove('panning');sel.style.display='none';hide()});
  sv.addEventListener('dblclick',()=>setRange(X0,X1));};
 
 /* main chart */
@@ -316,7 +322,7 @@ for(const P of PN){
 /* zoom controls */
 const PRE=[['all','All','2022-10-01','2029-12-31'],['y25','2025 → 2029','2025-01-01','2029-12-31'],['rep','Replay to Dec 2028','2026-09-01','2028-12-31'],['run','Run-up to the peak','2026-10-01','2028-07-31'],['n12','Next 12 months','2026-10-01','2027-12-31']];
 const bar=document.getElementById('zbtn');
-bar.innerHTML=PRE.map(p=>`<button type="button" data-z="${p[0]}">${p[1]}</button>`).join('')+`<button type="button" data-z="out">Zoom out</button>`;
+bar.innerHTML=PRE.map(p=>`<button type="button" data-z="${p[0]}">${p[1]}</button>`).join('')+`<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button>`;
 const lab=document.getElementById('zrange');
 function setRange(a,b){a=Math.max(X0,a);b=Math.min(X1,b);if(b-a<45*864e5){const c=(a+b)/2;a=c-22.5*864e5;b=c+22.5*864e5}x0=a;x1=b;
  for(const f of charts)f();
@@ -324,7 +330,10 @@ function setRange(a,b){a=Math.max(X0,a);b=Math.min(X1,b);if(b-a<45*864e5){const 
  for(const btn of bar.querySelectorAll('button'))btn.setAttribute('aria-pressed',k&&btn.dataset.z==k[0]?'true':'false');
  const f=t=>new Date(t).toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});lab.textContent=f(x0)+' – '+f(x1);
  try{localStorage.setItem('analogZoom',JSON.stringify([x0,x1]))}catch(e){}}
-bar.addEventListener('click',e=>{const z=e.target.closest('button');if(!z)return;if(z.dataset.z=='out'){const c=(x0+x1)/2,w=(x1-x0)*2;setRange(c-w/2,c+w/2);return}const p=PRE.find(q=>q[0]==z.dataset.z);setRange(U(p[2]),U(p[3]))});
+function view(a,b){const full=X1-X0;let w=b-a;if(w>=full){setRange(X0,X1);return}if(a<X0){b+=X0-a;a=X0}if(b>X1){a-=b-X1;b=X1}setRange(a,b)}
+let zq=null,zr=false;function sched(a,b){zq=[a,b];if(!zr){zr=true;requestAnimationFrame(()=>{zr=false;const q=zq;zq=null;if(q)view(q[0],q[1])})}}
+function zoomAt(c,k){const s=zq||[x0,x1];let w=Math.min((s[1]-s[0])*k,X1-X0);const mn=45*864e5;if(w<mn)w=mn;const f=(c-s[0])/(s[1]-s[0]);const a=c-f*w;sched(a,a+w)}
+bar.addEventListener('click',e=>{const z=e.target.closest('button');if(!z)return;if(z.dataset.z=='out'||z.dataset.z=='in'){zoomAt((x0+x1)/2,z.dataset.z=='out'?1.6:1/1.6);return}const p=PRE.find(q=>q[0]==z.dataset.z);setRange(U(p[2]),U(p[3]))});
 let saved=null;try{saved=JSON.parse(localStorage.getItem('analogZoom'))}catch(e){}
 if(Array.isArray(saved)&&saved.length==2&&isFinite(saved[0])&&isFinite(saved[1]))setRange(saved[0],saved[1]);else setRange(X0,X1);
 }
