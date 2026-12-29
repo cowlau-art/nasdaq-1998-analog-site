@@ -1,6 +1,6 @@
 # Nasdaq 1998 Analog
 
-**Live site: https://cowlau-art.github.io/nasdaq-1998-analog-site/**
+**Live site: https://jameskaholau.com/projects/1998-analog/live/**
 
 An interactive, single-page study of the popular "2026 looks like 1998" market analog. It rebuilds the overlay chart, replays the 1998 and 2018 recoveries forward from late 2026 for the Nasdaq and six ETFs, and tracks whether the conditions behind the 1998 rally are showing up.
 
